@@ -1,0 +1,458 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'kitepsatuu@gmail.com' ||
+        request.auth.token.email == 'abdullaisaevv123@gmail.com'
+      );
+    }
+
+    function isValidMediaUrl(url) {
+      return url is string && url.size() >= 1 && url.size() <= 1000 && (
+        url.matches('^https://res\\.cloudinary\\.com/[a-zA-Z0-9_\\-]+/(raw|image|video)/upload/.+$') ||
+        url.matches('^/api/media/[a-zA-Z0-9_\\-]+\\.[a-zA-Z0-9]+$')
+      );
+    }
+
+    function isOptionalMediaUrl(url) {
+      return url is string && (url.size() == 0 || isValidMediaUrl(url));
+    }
+
+    function isValidLang(lang) {
+      return lang in ['KY', 'RU', 'UZ'];
+    }
+
+    function isValidUserProfile(d) {
+      return d.keys().hasAll(['language', 'onboardingCompleted', 'displayName', 'age']) &&
+        d.keys().hasOnly([
+          'language', 'themeMode', 'soundEnabled', 'vibrationEnabled',
+          'readerFontSizeSp', 'readerTheme', 'readerUseSerif', 'readerLineSpacing',
+          'lastReadChapterId', 'disclaimerAccepted', 'onboardingCompleted',
+          'displayName', 'age', 'country', 'region', 'city', 'address'
+        ]) &&
+        isValidLang(d.language) &&
+        d.onboardingCompleted is bool &&
+        d.displayName is string && d.displayName.size() <= 80 &&
+        d.age is number && d.age >= 0 && d.age <= 120 &&
+        (!('themeMode' in d) || d.themeMode in ['SYSTEM', 'LIGHT', 'DARK']) &&
+        (!('soundEnabled' in d) || d.soundEnabled is bool) &&
+        (!('vibrationEnabled' in d) || d.vibrationEnabled is bool) &&
+        (!('readerFontSizeSp' in d) || (d.readerFontSizeSp is number && d.readerFontSizeSp >= 12 && d.readerFontSizeSp <= 32)) &&
+        (!('readerTheme' in d) || d.readerTheme in ['LIGHT', 'SEPIA', 'DARK']) &&
+        (!('readerUseSerif' in d) || d.readerUseSerif is bool) &&
+        (!('readerLineSpacing' in d) || d.readerLineSpacing in ['COMPACT', 'COMFORT', 'WIDE']) &&
+        (!('lastReadChapterId' in d) || (d.lastReadChapterId is string && d.lastReadChapterId.size() <= 80)) &&
+        (!('disclaimerAccepted' in d) || d.disclaimerAccepted is bool) &&
+        (!('country' in d) || (d.country is string && d.country.size() <= 80)) &&
+        (!('region' in d) || (d.region is string && d.region.size() <= 80)) &&
+        (!('city' in d) || (d.city is string && d.city.size() <= 80)) &&
+        (!('address' in d) || (d.address is string && d.address.size() <= 160));
+    }
+
+    function isValidCompletedDay(d) {
+      return d.keys().hasAll(['weekNumber', 'dayIndex', 'completedAtMillis']) &&
+        d.keys().hasOnly(['weekNumber', 'dayIndex', 'completedAtMillis']) &&
+        d.weekNumber is number && d.weekNumber >= 1 && d.weekNumber <= 5 &&
+        d.dayIndex is number && d.dayIndex >= 0 && d.dayIndex <= 6 &&
+        d.completedAtMillis is number && d.completedAtMillis > 0;
+    }
+
+    function isValidMeasurement(d) {
+      return d.keys().hasAll(['recordedAtMillis', 'lengthCm', 'girthCm']) &&
+        d.keys().hasOnly(['recordedAtMillis', 'lengthCm', 'girthCm', 'note']) &&
+        d.recordedAtMillis is number && d.recordedAtMillis > 0 &&
+        d.lengthCm is number && d.lengthCm >= 0 && d.lengthCm <= 50 &&
+        d.girthCm is number && d.girthCm >= 0 && d.girthCm <= 40 &&
+        (!('note' in d) || (d.note is string && d.note.size() <= 400));
+    }
+
+    function isValidBookmark(d) {
+      return d.keys().hasAll(['chapterId', 'createdAtMillis']) &&
+        d.keys().hasOnly(['chapterId', 'createdAtMillis']) &&
+        d.chapterId is string && d.chapterId.size() >= 1 && d.chapterId.size() <= 80 &&
+        d.createdAtMillis is number && d.createdAtMillis > 0;
+    }
+
+    function isValidReadingProgress(d) {
+      return d.keys().hasAll(['chapterId', 'lastBlockIndex', 'totalBlocks']) &&
+        d.keys().hasOnly(['chapterId', 'lastBlockIndex', 'totalBlocks']) &&
+        d.chapterId is string && d.chapterId.size() >= 1 && d.chapterId.size() <= 80 &&
+        d.lastBlockIndex is number && d.lastBlockIndex >= 0 &&
+        d.totalBlocks is number && d.totalBlocks >= 1;
+    }
+
+    function isValidWallet(d, userId) {
+      return d.keys().hasAll(['userId', 'balanceKgs']) &&
+        d.keys().hasOnly(['userId', 'balanceKgs', 'lastPurchaseId']) &&
+        d.userId == userId &&
+        d.balanceKgs is number && d.balanceKgs >= 0 && d.balanceKgs <= 100000000 &&
+        (!('lastPurchaseId' in d) || (d.lastPurchaseId is string && d.lastPurchaseId.size() <= 128));
+    }
+
+    function isValidPurchase(d) {
+      return d.keys().hasAll(['itemType', 'itemId', 'title', 'priceKgs', 'purchasedAtMillis']) &&
+        d.keys().hasOnly(['itemType', 'itemId', 'title', 'priceKgs', 'purchasedAtMillis']) &&
+        d.itemType in ['PDF', 'VIDEO', 'COURSE'] &&
+        d.itemId is string && d.itemId.size() >= 1 && d.itemId.size() <= 128 &&
+        d.title is string && d.title.size() >= 1 && d.title.size() <= 180 &&
+        d.priceKgs is number && d.priceKgs > 0 && d.priceKgs <= 1000000 &&
+        d.purchasedAtMillis is number && d.purchasedAtMillis > 0;
+    }
+
+    function isValidPaymentSettings(d) {
+      return d.keys().hasOnly(['mbankNumber', 'mbankName', 'obankNumber', 'obankName', 'note']) &&
+        (!('mbankNumber' in d) || (d.mbankNumber is string && d.mbankNumber.size() <= 60)) &&
+        (!('mbankName' in d) || (d.mbankName is string && d.mbankName.size() <= 100)) &&
+        (!('obankNumber' in d) || (d.obankNumber is string && d.obankNumber.size() <= 60)) &&
+        (!('obankName' in d) || (d.obankName is string && d.obankName.size() <= 100)) &&
+        (!('note' in d) || (d.note is string && d.note.size() <= 400));
+    }
+
+    function isValidSharedPdf(d) {
+      return d.keys().hasAll(['title', 'secureUrl', 'language', 'uploadedByUid', 'createdAtMillis']) &&
+        d.keys().hasOnly([
+          'title', 'description', 'previewText', 'priceKgs', 'secureUrl', 'publicId',
+          'coverImageUrl', 'pageCount', 'fileSizeBytes', 'language', 'isAdultContent',
+          'uploadedByUid', 'uploadedByName', 'createdAtMillis'
+        ]) &&
+        d.title is string && d.title.size() >= 1 && d.title.size() <= 180 &&
+        isValidMediaUrl(d.secureUrl) &&
+        isValidLang(d.language) &&
+        d.uploadedByUid is string && d.uploadedByUid.size() <= 128 &&
+        d.createdAtMillis is number && d.createdAtMillis > 0 &&
+        (!('description' in d) || (d.description is string && d.description.size() <= 600)) &&
+        (!('previewText' in d) || (d.previewText is string && d.previewText.size() <= 600)) &&
+        (!('priceKgs' in d) || (d.priceKgs is number && d.priceKgs >= 0 && d.priceKgs <= 1000000)) &&
+        (!('publicId' in d) || (d.publicId is string && d.publicId.size() <= 300)) &&
+        (!('coverImageUrl' in d) || isOptionalMediaUrl(d.coverImageUrl)) &&
+        (!('pageCount' in d) || (d.pageCount is number && d.pageCount >= 0 && d.pageCount <= 5000)) &&
+        (!('fileSizeBytes' in d) || (d.fileSizeBytes is number && d.fileSizeBytes >= 0 && d.fileSizeBytes <= 200000000)) &&
+        (!('isAdultContent' in d) || d.isAdultContent is bool) &&
+        (!('uploadedByName' in d) || (d.uploadedByName is string && d.uploadedByName.size() <= 120));
+    }
+
+    function isValidSharedVideo(d) {
+      return d.keys().hasAll(['title', 'videoUrl', 'language', 'uploadedByUid', 'createdAtMillis']) &&
+        d.keys().hasOnly([
+          'title', 'description', 'previewText', 'priceKgs', 'videoUrl', 'videoPublicId',
+          'coverImageUrl', 'fileSizeBytes', 'durationSec', 'language', 'isAdultContent',
+          'uploadedByUid', 'uploadedByName', 'createdAtMillis'
+        ]) &&
+        d.title is string && d.title.size() >= 1 && d.title.size() <= 180 &&
+        isValidMediaUrl(d.videoUrl) &&
+        isValidLang(d.language) &&
+        d.uploadedByUid is string && d.uploadedByUid.size() <= 128 &&
+        d.createdAtMillis is number && d.createdAtMillis > 0 &&
+        (!('description' in d) || (d.description is string && d.description.size() <= 600)) &&
+        (!('previewText' in d) || (d.previewText is string && d.previewText.size() <= 600)) &&
+        (!('priceKgs' in d) || (d.priceKgs is number && d.priceKgs >= 0 && d.priceKgs <= 1000000)) &&
+        (!('videoPublicId' in d) || (d.videoPublicId is string && d.videoPublicId.size() <= 300)) &&
+        (!('coverImageUrl' in d) || isOptionalMediaUrl(d.coverImageUrl)) &&
+        (!('fileSizeBytes' in d) || (d.fileSizeBytes is number && d.fileSizeBytes >= 0 && d.fileSizeBytes <= 200000000)) &&
+        (!('durationSec' in d) || (d.durationSec is number && d.durationSec >= 0 && d.durationSec <= 7200)) &&
+        (!('isAdultContent' in d) || d.isAdultContent is bool) &&
+        (!('uploadedByName' in d) || (d.uploadedByName is string && d.uploadedByName.size() <= 120));
+    }
+
+    function isValidSharedCourse(d) {
+      return d.keys().hasAll(['title', 'language', 'uploadedByUid', 'createdAtMillis']) &&
+        d.keys().hasOnly([
+          'title', 'summary', 'previewText', 'priceKgs', 'instructions', 'durationMinutes',
+          'category', 'imageUrl', 'imagePublicId', 'language', 'isAdultContent',
+          'uploadedByUid', 'uploadedByName', 'createdAtMillis'
+        ]) &&
+        d.title is string && d.title.size() >= 1 && d.title.size() <= 180 &&
+        isValidLang(d.language) &&
+        d.uploadedByUid is string && d.uploadedByUid.size() <= 128 &&
+        d.createdAtMillis is number && d.createdAtMillis > 0 &&
+        (!('summary' in d) || (d.summary is string && d.summary.size() <= 600)) &&
+        (!('previewText' in d) || (d.previewText is string && d.previewText.size() <= 600)) &&
+        (!('priceKgs' in d) || (d.priceKgs is number && d.priceKgs >= 0 && d.priceKgs <= 1000000)) &&
+        (!('instructions' in d) || (d.instructions is string && d.instructions.size() <= 2000)) &&
+        (!('durationMinutes' in d) || (d.durationMinutes is number && d.durationMinutes >= 0 && d.durationMinutes <= 600)) &&
+        (!('category' in d) || (d.category is string && d.category.size() <= 100)) &&
+        (!('imageUrl' in d) || isOptionalMediaUrl(d.imageUrl)) &&
+        (!('imagePublicId' in d) || (d.imagePublicId is string && d.imagePublicId.size() <= 300)) &&
+        (!('isAdultContent' in d) || d.isAdultContent is bool) &&
+        (!('uploadedByName' in d) || (d.uploadedByName is string && d.uploadedByName.size() <= 120));
+    }
+
+    function isValidTopUpRequest(d) {
+      return d.keys().hasAll(['userId', 'bank', 'amountKgs', 'status', 'createdAtMillis']) &&
+        d.keys().hasOnly([
+          'userId', 'userName', 'userEmail', 'bank', 'amountKgs',
+          'senderPhone', 'receiptUrl', 'note', 'status', 'createdAtMillis', 'reviewedAtMillis'
+        ]) &&
+        d.userId is string && d.userId.size() >= 1 && d.userId.size() <= 128 &&
+        d.bank in ['MBANK', 'OBANK'] &&
+        d.amountKgs is number && d.amountKgs >= 10 && d.amountKgs <= 500000 &&
+        d.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+        d.createdAtMillis is number && d.createdAtMillis > 0 &&
+        (!('userName' in d) || (d.userName is string && d.userName.size() <= 100)) &&
+        (!('userEmail' in d) || (d.userEmail is string && d.userEmail.size() <= 160)) &&
+        (!('senderPhone' in d) || (d.senderPhone is string && d.senderPhone.size() <= 80)) &&
+        (!('receiptUrl' in d) || isOptionalMediaUrl(d.receiptUrl)) &&
+        (!('note' in d) || (d.note is string && d.note.size() <= 500)) &&
+        (!('reviewedAtMillis' in d) || (d.reviewedAtMillis is number && d.reviewedAtMillis > 0));
+    }
+
+    function isValidSupportThread(d) {
+      return d.keys().hasAll(['userId', 'status', 'awaitingFirstReply', 'updatedAtMillis', 'createdAtMillis']) &&
+        d.keys().hasOnly([
+          'userId', 'userName', 'userEmail', 'status', 'awaitingFirstReply',
+          'lastMessage', 'lastSenderRole', 'unreadForUser', 'unreadForAdmin',
+          'relatedRequestId', 'updatedAtMillis', 'createdAtMillis'
+        ]) &&
+        d.userId is string && d.userId.size() >= 1 && d.userId.size() <= 128 &&
+        d.status in ['WAITING_OPERATOR', 'ACTIVE', 'RESOLVED'] &&
+        d.awaitingFirstReply is bool &&
+        d.updatedAtMillis is number && d.updatedAtMillis > 0 &&
+        d.createdAtMillis is number && d.createdAtMillis > 0 &&
+        (!('userName' in d) || (d.userName is string && d.userName.size() <= 100)) &&
+        (!('userEmail' in d) || (d.userEmail is string && d.userEmail.size() <= 160)) &&
+        (!('lastMessage' in d) || (d.lastMessage is string && d.lastMessage.size() <= 500)) &&
+        (!('lastSenderRole' in d) || d.lastSenderRole in ['USER', 'ADMIN']) &&
+        (!('unreadForUser' in d) || d.unreadForUser is bool) &&
+        (!('unreadForAdmin' in d) || d.unreadForAdmin is bool) &&
+        (!('relatedRequestId' in d) || (d.relatedRequestId is string && d.relatedRequestId.size() <= 128));
+    }
+
+    function isValidSupportMessage(d) {
+      return d.keys().hasAll(['senderUid', 'senderRole', 'text', 'messageType', 'createdAtMillis']) &&
+        d.keys().hasOnly([
+          'senderUid', 'senderName', 'senderRole', 'text',
+          'attachmentUrl', 'messageType', 'createdAtMillis'
+        ]) &&
+        d.senderUid is string && d.senderUid.size() >= 1 && d.senderUid.size() <= 128 &&
+        d.senderRole in ['USER', 'ADMIN'] &&
+        d.text is string && d.text.size() >= 1 && d.text.size() <= 1500 &&
+        d.messageType in ['TEXT', 'RECEIPT', 'SYSTEM_APPROVED', 'SYSTEM_REJECTED'] &&
+        d.createdAtMillis is number && d.createdAtMillis > 0 &&
+        (!('senderName' in d) || (d.senderName is string && d.senderName.size() <= 100)) &&
+        (!('attachmentUrl' in d) || isOptionalMediaUrl(d.attachmentUrl));
+    }
+
+    // User scoped private collections
+    match /users/{userId} {
+      match /profile/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isValidId(userId) && isValidId(docId) && isOwner(userId) && isVerified() && isValidUserProfile(incoming());
+        allow update: if isValidId(userId) && isValidId(docId) && isOwner(userId) && isVerified() && isValidUserProfile(incoming()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'language', 'themeMode', 'soundEnabled', 'vibrationEnabled',
+            'readerFontSizeSp', 'readerTheme', 'readerUseSerif', 'readerLineSpacing',
+            'lastReadChapterId', 'disclaimerAccepted', 'onboardingCompleted',
+            'displayName', 'age', 'country', 'region', 'city', 'address'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /completedDays/{dayKey} {
+        allow get: if isValidId(userId) && isValidId(dayKey) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create, update: if isValidId(userId) && isValidId(dayKey) && isOwner(userId) && isVerified() && isValidCompletedDay(incoming());
+        allow delete: if isValidId(userId) && isValidId(dayKey) && (isOwner(userId) || isAdmin());
+      }
+
+      match /measurements/{measurementId} {
+        allow get: if isValidId(userId) && isValidId(measurementId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create, update: if isValidId(userId) && isValidId(measurementId) && isOwner(userId) && isVerified() && isValidMeasurement(incoming());
+        allow delete: if isValidId(userId) && isValidId(measurementId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /bookmarks/{chapterId} {
+        allow get: if isValidId(userId) && isValidId(chapterId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create, update: if isValidId(userId) && isValidId(chapterId) && isOwner(userId) && isVerified() && isValidBookmark(incoming());
+        allow delete: if isValidId(userId) && isValidId(chapterId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /readingProgress/{chapterId} {
+        allow get: if isValidId(userId) && isValidId(chapterId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create, update: if isValidId(userId) && isValidId(chapterId) && isOwner(userId) && isVerified() && isValidReadingProgress(incoming());
+        allow delete: if isValidId(userId) && isValidId(chapterId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /wallet/{walletDoc} {
+        allow get: if isValidId(userId) && isValidId(walletDoc) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(userId) && isValidId(walletDoc) && isValidWallet(incoming(), userId) && (
+          isAdmin() || (isOwner(userId) && isVerified() && incoming().balanceKgs == 0)
+        );
+        allow update: if isValidId(userId) && isValidId(walletDoc) && isValidWallet(incoming(), userId) && (
+          isAdmin() || (
+            isOwner(userId) && isVerified() &&
+            incoming().userId == existing().userId &&
+            incoming().balanceKgs < existing().balanceKgs &&
+            incoming().balanceKgs >= 0 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['balanceKgs', 'lastPurchaseId'])
+          )
+        );
+      }
+
+      match /purchases/{purchaseId} {
+        allow get: if isValidId(userId) && isValidId(purchaseId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isValidId(userId) && isValidId(purchaseId) && isValidPurchase(incoming()) && (
+          isAdmin() || (
+            isOwner(userId) && isVerified() &&
+            getAfter(/databases/$(database)/documents/users/$(userId)/wallet/account).data.balanceKgs ==
+              get(/databases/$(database)/documents/users/$(userId)/wallet/account).data.balanceKgs - incoming().priceKgs &&
+            getAfter(/databases/$(database)/documents/users/$(userId)/wallet/account).data.lastPurchaseId == purchaseId
+          )
+        );
+        allow delete: if isValidId(userId) && isValidId(purchaseId) && isAdmin();
+      }
+    }
+
+    // Payment configuration (MBank / O!Bank requisites)
+    match /appConfig/{configId} {
+      allow get: if isValidId(configId) && isSignedIn();
+      allow create, update: if isValidId(configId) && isAdmin() && isValidPaymentSettings(incoming());
+      allow delete: if isValidId(configId) && isAdmin();
+    }
+
+    // Admin-only published PDFs, Videos, and Courses
+    match /sharedPdfs/{pdfId} {
+      allow get: if isValidId(pdfId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(pdfId) && isAdmin() && isValidSharedPdf(incoming()) && incoming().uploadedByUid == request.auth.uid;
+      allow update: if isValidId(pdfId) && isAdmin() && isValidSharedPdf(incoming()) &&
+        incoming().uploadedByUid == existing().uploadedByUid &&
+        incoming().createdAtMillis == existing().createdAtMillis;
+      allow delete: if isValidId(pdfId) && isAdmin();
+    }
+
+    match /sharedVideos/{videoId} {
+      allow get: if isValidId(videoId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(videoId) && isAdmin() && isValidSharedVideo(incoming()) && incoming().uploadedByUid == request.auth.uid;
+      allow update: if isValidId(videoId) && isAdmin() && isValidSharedVideo(incoming()) &&
+        incoming().uploadedByUid == existing().uploadedByUid &&
+        incoming().createdAtMillis == existing().createdAtMillis;
+      allow delete: if isValidId(videoId) && isAdmin();
+    }
+
+    match /sharedCourses/{courseId} {
+      allow get: if isValidId(courseId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isValidId(courseId) && isAdmin() && isValidSharedCourse(incoming()) && incoming().uploadedByUid == request.auth.uid;
+      allow update: if isValidId(courseId) && isAdmin() && isValidSharedCourse(incoming()) &&
+        incoming().uploadedByUid == existing().uploadedByUid &&
+        incoming().createdAtMillis == existing().createdAtMillis;
+      allow delete: if isValidId(courseId) && isAdmin();
+    }
+
+    // Payment receipt requests
+    match /topUpRequests/{requestId} {
+      allow get: if isValidId(requestId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(requestId) && isVerified() && isValidTopUpRequest(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'PENDING' &&
+        !('reviewedAtMillis' in incoming());
+      allow update: if isValidId(requestId) && isAdmin() && isValidTopUpRequest(incoming()) &&
+        existing().status == 'PENDING' &&
+        incoming().userId == existing().userId &&
+        incoming().amountKgs == existing().amountKgs &&
+        incoming().createdAtMillis == existing().createdAtMillis &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedAtMillis']);
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    // Tech Support Threads (Profile -> Тех колдоо <-> Admin Studio)
+    match /supportThreads/{threadId} {
+      allow get: if isValidId(threadId) && isSignedIn() && (threadId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(threadId) && isVerified() && isValidSupportThread(incoming()) && (
+        isAdmin() || (threadId == request.auth.uid && incoming().userId == request.auth.uid)
+      );
+      allow update: if isValidId(threadId) && isVerified() && isValidSupportThread(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAtMillis == existing().createdAtMillis && (
+          isAdmin() ||
+          // Action 1: User submits receipt -> locks chat waiting for operator
+          (
+            threadId == request.auth.uid &&
+            incoming().awaitingFirstReply == true &&
+            incoming().status == 'WAITING_OPERATOR' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'awaitingFirstReply', 'lastMessage', 'lastSenderRole',
+              'unreadForAdmin', 'unreadForUser', 'relatedRequestId', 'updatedAtMillis', 'userName', 'userEmail'
+            ])
+          ) ||
+          // Action 2: User sends normal Q&A reply only when unlocked (awaitingFirstReply == false)
+          (
+            threadId == request.auth.uid &&
+            existing().awaitingFirstReply == false &&
+            incoming().awaitingFirstReply == false &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'lastMessage', 'lastSenderRole', 'unreadForAdmin', 'unreadForUser', 'updatedAtMillis', 'userName', 'userEmail'
+            ])
+          ) ||
+          // Action 3: User marks thread read
+          (
+            threadId == request.auth.uid &&
+            incoming().unreadForUser == false &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['unreadForUser'])
+          )
+        );
+      allow delete: if isValidId(threadId) && isAdmin();
+
+      match /messages/{messageId} {
+        allow get: if isValidId(threadId) && isValidId(messageId) && isSignedIn() && (threadId == request.auth.uid || isAdmin());
+        allow list: if isSignedIn() && (threadId == request.auth.uid || isAdmin());
+        allow create: if isValidId(threadId) && isValidId(messageId) && isVerified() &&
+          isValidSupportMessage(incoming()) &&
+          incoming().senderUid == request.auth.uid && (
+            (isAdmin() && incoming().senderRole == 'ADMIN') ||
+            (
+              threadId == request.auth.uid &&
+              incoming().senderRole == 'USER' && (
+                incoming().messageType == 'RECEIPT' ||
+                (
+                  incoming().messageType == 'TEXT' &&
+                  exists(/databases/$(database)/documents/supportThreads/$(threadId)) &&
+                  get(/databases/$(database)/documents/supportThreads/$(threadId)).data.awaitingFirstReply == false
+                )
+              )
+            )
+          );
+        allow delete: if isValidId(threadId) && isValidId(messageId) && isAdmin();
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Машыгуу",
+  "description": "Көнүгүүлөр, акылдуу таймер, 5 жумалык график, өлчөө күндөлүгү, китеп окугуч, Shorts видео, капчык, тех колдоо жана админ студия.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

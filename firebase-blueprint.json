@@ -1,0 +1,287 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile Settings",
+      "description": "Private user preferences, onboarding details, and age flag for 18+ filtering.",
+      "type": "object",
+      "properties": {
+        "language": { "type": "string", "enum": ["KY", "RU", "UZ"] },
+        "themeMode": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"] },
+        "soundEnabled": { "type": "boolean" },
+        "vibrationEnabled": { "type": "boolean" },
+        "readerFontSizeSp": { "type": "number" },
+        "readerTheme": { "type": "string", "enum": ["LIGHT", "SEPIA", "DARK"] },
+        "readerUseSerif": { "type": "boolean" },
+        "readerLineSpacing": { "type": "string", "enum": ["COMPACT", "COMFORT", "WIDE"] },
+        "lastReadChapterId": { "type": "string", "maxLength": 80 },
+        "disclaimerAccepted": { "type": "boolean" },
+        "onboardingCompleted": { "type": "boolean" },
+        "displayName": { "type": "string", "maxLength": 80 },
+        "age": { "type": "number" },
+        "country": { "type": "string", "maxLength": 80 },
+        "region": { "type": "string", "maxLength": 80 },
+        "city": { "type": "string", "maxLength": 80 },
+        "address": { "type": "string", "maxLength": 160 }
+      },
+      "required": ["language", "onboardingCompleted", "displayName", "age"]
+    },
+    "CompletedDay": {
+      "title": "Completed Workout Day",
+      "description": "Tracks completion of a scheduled training day.",
+      "type": "object",
+      "properties": {
+        "weekNumber": { "type": "number" },
+        "dayIndex": { "type": "number" },
+        "completedAtMillis": { "type": "number" }
+      },
+      "required": ["weekNumber", "dayIndex", "completedAtMillis"]
+    },
+    "Measurement": {
+      "title": "Measurement Entry",
+      "description": "Private user progress measurement.",
+      "type": "object",
+      "properties": {
+        "recordedAtMillis": { "type": "number" },
+        "lengthCm": { "type": "number" },
+        "girthCm": { "type": "number" },
+        "note": { "type": "string", "maxLength": 400 }
+      },
+      "required": ["recordedAtMillis", "lengthCm", "girthCm"]
+    },
+    "Bookmark": {
+      "title": "Chapter Bookmark",
+      "description": "Saved bookmark for a built-in book chapter.",
+      "type": "object",
+      "properties": {
+        "chapterId": { "type": "string", "maxLength": 80 },
+        "createdAtMillis": { "type": "number" }
+      },
+      "required": ["chapterId", "createdAtMillis"]
+    },
+    "ReadingProgress": {
+      "title": "Reading Progress",
+      "description": "Tracks last read block in a chapter.",
+      "type": "object",
+      "properties": {
+        "chapterId": { "type": "string", "maxLength": 80 },
+        "lastBlockIndex": { "type": "number" },
+        "totalBlocks": { "type": "number" }
+      },
+      "required": ["chapterId", "lastBlockIndex", "totalBlocks"]
+    },
+    "WalletAccount": {
+      "title": "Wallet Account",
+      "description": "User balance in KGS.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "balanceKgs": { "type": "number" },
+        "lastPurchaseId": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["userId", "balanceKgs"]
+    },
+    "Purchase": {
+      "title": "Purchased Item",
+      "description": "Unlocked paid content record.",
+      "type": "object",
+      "properties": {
+        "itemType": { "type": "string", "enum": ["PDF", "VIDEO", "COURSE"] },
+        "itemId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 180 },
+        "priceKgs": { "type": "number" },
+        "purchasedAtMillis": { "type": "number" }
+      },
+      "required": ["itemType", "itemId", "title", "priceKgs", "purchasedAtMillis"]
+    },
+    "PaymentSettings": {
+      "title": "Payment Settings",
+      "description": "Admin-managed MBank and O!Bank transfer details.",
+      "type": "object",
+      "properties": {
+        "mbankNumber": { "type": "string", "maxLength": 60 },
+        "mbankName": { "type": "string", "maxLength": 100 },
+        "obankNumber": { "type": "string", "maxLength": 60 },
+        "obankName": { "type": "string", "maxLength": 100 },
+        "note": { "type": "string", "maxLength": 400 }
+      }
+    },
+    "SharedPdf": {
+      "title": "Admin Shared PDF",
+      "description": "PDF book uploaded exclusively by Admin.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 180 },
+        "description": { "type": "string", "maxLength": 600 },
+        "previewText": { "type": "string", "maxLength": 600 },
+        "priceKgs": { "type": "number" },
+        "secureUrl": { "type": "string", "maxLength": 1000, "pattern": "^(https://res\\.cloudinary\\.com/[a-zA-Z0-9_\\-]+/(raw|image|video)/upload/.+|/api/media/[a-zA-Z0-9_\\-]+\\.[a-zA-Z0-9]+)$" },
+        "publicId": { "type": "string", "maxLength": 300 },
+        "coverImageUrl": { "type": "string", "maxLength": 1000 },
+        "pageCount": { "type": "number" },
+        "fileSizeBytes": { "type": "number" },
+        "language": { "type": "string", "enum": ["KY", "RU", "UZ"] },
+        "isAdultContent": { "type": "boolean" },
+        "uploadedByUid": { "type": "string", "maxLength": 128 },
+        "uploadedByName": { "type": "string", "maxLength": 120 },
+        "createdAtMillis": { "type": "number" }
+      },
+      "required": ["title", "secureUrl", "language", "uploadedByUid", "createdAtMillis"]
+    },
+    "SharedVideo": {
+      "title": "Admin Shared Video",
+      "description": "Shorts video uploaded exclusively by Admin.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 180 },
+        "description": { "type": "string", "maxLength": 600 },
+        "previewText": { "type": "string", "maxLength": 600 },
+        "priceKgs": { "type": "number" },
+        "videoUrl": { "type": "string", "maxLength": 1000, "pattern": "^(https://res\\.cloudinary\\.com/[a-zA-Z0-9_\\-]+/(video|raw|image)/upload/.+|/api/media/[a-zA-Z0-9_\\-]+\\.[a-zA-Z0-9]+)$" },
+        "videoPublicId": { "type": "string", "maxLength": 300 },
+        "coverImageUrl": { "type": "string", "maxLength": 1000 },
+        "fileSizeBytes": { "type": "number" },
+        "durationSec": { "type": "number" },
+        "language": { "type": "string", "enum": ["KY", "RU", "UZ"] },
+        "isAdultContent": { "type": "boolean" },
+        "uploadedByUid": { "type": "string", "maxLength": 128 },
+        "uploadedByName": { "type": "string", "maxLength": 120 },
+        "createdAtMillis": { "type": "number" }
+      },
+      "required": ["title", "videoUrl", "language", "uploadedByUid", "createdAtMillis"]
+    },
+    "SharedCourse": {
+      "title": "Admin Shared Course",
+      "description": "Course or exercise uploaded exclusively by Admin.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 180 },
+        "summary": { "type": "string", "maxLength": 600 },
+        "previewText": { "type": "string", "maxLength": 600 },
+        "priceKgs": { "type": "number" },
+        "instructions": { "type": "string", "maxLength": 2000 },
+        "durationMinutes": { "type": "number" },
+        "category": { "type": "string", "maxLength": 100 },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "imagePublicId": { "type": "string", "maxLength": 300 },
+        "language": { "type": "string", "enum": ["KY", "RU", "UZ"] },
+        "isAdultContent": { "type": "boolean" },
+        "uploadedByUid": { "type": "string", "maxLength": 128 },
+        "uploadedByName": { "type": "string", "maxLength": 120 },
+        "createdAtMillis": { "type": "number" }
+      },
+      "required": ["title", "language", "uploadedByUid", "createdAtMillis"]
+    },
+    "TopUpRequest": {
+      "title": "Top-Up Receipt Request",
+      "description": "User payment receipt waiting for admin approval.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 100 },
+        "userEmail": { "type": "string", "maxLength": 160 },
+        "bank": { "type": "string", "enum": ["MBANK", "OBANK"] },
+        "amountKgs": { "type": "number" },
+        "senderPhone": { "type": "string", "maxLength": 80 },
+        "receiptUrl": { "type": "string", "maxLength": 1000 },
+        "note": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "createdAtMillis": { "type": "number" },
+        "reviewedAtMillis": { "type": "number" }
+      },
+      "required": ["userId", "bank", "amountKgs", "status", "createdAtMillis"]
+    },
+    "SupportThread": {
+      "title": "Tech Support Thread",
+      "description": "Support chat between a user and admin/operator. Locked for user input while awaitingFirstReply is true.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 100 },
+        "userEmail": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["WAITING_OPERATOR", "ACTIVE", "RESOLVED"] },
+        "awaitingFirstReply": { "type": "boolean" },
+        "lastMessage": { "type": "string", "maxLength": 500 },
+        "lastSenderRole": { "type": "string", "enum": ["USER", "ADMIN"] },
+        "unreadForUser": { "type": "boolean" },
+        "unreadForAdmin": { "type": "boolean" },
+        "relatedRequestId": { "type": "string", "maxLength": 128 },
+        "updatedAtMillis": { "type": "number" },
+        "createdAtMillis": { "type": "number" }
+      },
+      "required": ["userId", "status", "awaitingFirstReply", "updatedAtMillis", "createdAtMillis"]
+    },
+    "SupportMessage": {
+      "title": "Tech Support Message",
+      "description": "Single message inside a support thread.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string", "maxLength": 128 },
+        "senderName": { "type": "string", "maxLength": 100 },
+        "senderRole": { "type": "string", "enum": ["USER", "ADMIN"] },
+        "text": { "type": "string", "maxLength": 1500 },
+        "attachmentUrl": { "type": "string", "maxLength": 1000 },
+        "messageType": { "type": "string", "enum": ["TEXT", "RECEIPT", "SYSTEM_APPROVED", "SYSTEM_REJECTED"] },
+        "createdAtMillis": { "type": "number" }
+      },
+      "required": ["senderUid", "senderRole", "text", "messageType", "createdAtMillis"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/{docId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user settings and onboarding profile."
+    },
+    "/users/{userId}/completedDays/{dayKey}": {
+      "schema": { "$ref": "#/entities/CompletedDay" },
+      "description": "Completed workout day marks."
+    },
+    "/users/{userId}/measurements/{measurementId}": {
+      "schema": { "$ref": "#/entities/Measurement" },
+      "description": "Private body measurement journal."
+    },
+    "/users/{userId}/bookmarks/{chapterId}": {
+      "schema": { "$ref": "#/entities/Bookmark" },
+      "description": "Chapter bookmarks."
+    },
+    "/users/{userId}/readingProgress/{chapterId}": {
+      "schema": { "$ref": "#/entities/ReadingProgress" },
+      "description": "Reading progress per chapter."
+    },
+    "/users/{userId}/wallet/{walletDoc}": {
+      "schema": { "$ref": "#/entities/WalletAccount" },
+      "description": "User wallet balance account."
+    },
+    "/users/{userId}/purchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/Purchase" },
+      "description": "Purchased premium content items."
+    },
+    "/appConfig/{configId}": {
+      "schema": { "$ref": "#/entities/PaymentSettings" },
+      "description": "MBank / O!Bank requisites edited only by Admin."
+    },
+    "/sharedPdfs/{pdfId}": {
+      "schema": { "$ref": "#/entities/SharedPdf" },
+      "description": "Admin-published PDF books."
+    },
+    "/sharedVideos/{videoId}": {
+      "schema": { "$ref": "#/entities/SharedVideo" },
+      "description": "Admin-published Shorts videos."
+    },
+    "/sharedCourses/{courseId}": {
+      "schema": { "$ref": "#/entities/SharedCourse" },
+      "description": "Admin-published courses and exercises."
+    },
+    "/topUpRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/TopUpRequest" },
+      "description": "Payment receipts submitted by users for wallet top-up."
+    },
+    "/supportThreads/{threadId}": {
+      "schema": { "$ref": "#/entities/SupportThread" },
+      "description": "Support conversations between users/elders and admin."
+    },
+    "/supportThreads/{threadId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/SupportMessage" },
+      "description": "Messages inside a support conversation."
+    }
+  }
+}
