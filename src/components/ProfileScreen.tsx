@@ -22,6 +22,7 @@ import {
   formatLocationSummary,
 } from '../types/app';
 import { getStrings } from '../i18n/strings';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface ProfileScreenProps {
   userEmail: string;
@@ -506,7 +507,8 @@ export function ProfileScreen({
               />
             </label>
 
-            <div className="pt-4 border-t border-[#E3DED2] dark:border-[#263437]">
+            <div className="pt-4 border-t border-[#E3DED2] dark:border-[#263437] space-y-3">
+              <PWAInstallButton language={prefs.language} variant="card" />
               <button
                 type="button"
                 onClick={onSignOut}

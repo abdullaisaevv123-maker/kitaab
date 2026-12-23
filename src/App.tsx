@@ -70,6 +70,8 @@ import { ProfileScreen } from './components/ProfileScreen';
 import { AdminStudioScreen } from './components/AdminStudioScreen';
 import { WalletTopUpSheet } from './components/WalletTopUpSheet';
 import { PurchasePaywallSheet } from './components/PurchasePaywallSheet';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { OfflineIndicator } from './components/OfflineIndicator';
 
 const DEFAULT_PAYMENT_SETTINGS: PaymentSettings = {
   mbankNumber: '',
@@ -1062,10 +1064,13 @@ function MashyguuAppInner() {
 
   if (!user) {
     return (
-      <AuthScreen
-        language={prefs.language}
-        onChangeLanguage={(lang) => setPrefs((p) => ({ ...p, language: lang }))}
-      />
+      <>
+        <OfflineIndicator language={prefs.language} />
+        <AuthScreen
+          language={prefs.language}
+          onChangeLanguage={(lang) => setPrefs((p) => ({ ...p, language: lang }))}
+        />
+      </>
     );
   }
 
@@ -1081,6 +1086,7 @@ function MashyguuAppInner() {
 
   return (
     <div className="min-h-screen bg-[#F6F4EE] dark:bg-[#0F1617] text-[#17201E] dark:text-[#E7EFED] flex flex-col lg:flex-row">
+      <OfflineIndicator language={prefs.language} />
       <AlertBanner alert={alertBanner} onDismiss={() => setAlertBanner(null)} />
 
       {/* Desktop Sidebar */}
@@ -1129,6 +1135,10 @@ function MashyguuAppInner() {
             );
           })}
         </nav>
+
+        <div className="pt-4 mt-4 border-t border-[#E3DED2] dark:border-[#263437]">
+          <PWAInstallButton language={prefs.language} variant="sidebar" />
+        </div>
       </aside>
 
       {/* Main Content */}

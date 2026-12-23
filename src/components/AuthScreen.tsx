@@ -5,6 +5,7 @@ import { auth, googleProvider } from '../lib/firebase';
 import { AppLanguage } from '../types/app';
 import { getStrings } from '../i18n/strings';
 import { unlockAudio, requestNotificationPermission } from '../lib/notifications';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface AuthScreenProps {
   language: AppLanguage;
@@ -126,6 +127,10 @@ export function AuthScreen({ language, onChangeLanguage }: AuthScreenProps) {
                 </>
               )}
             </button>
+
+            <div className="mt-3">
+              <PWAInstallButton language={language} variant="subtle" />
+            </div>
           </div>
 
           <div className="mt-8 pt-6 border-t border-[#E3DED2] dark:border-[#263437] flex items-start gap-3">
